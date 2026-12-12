@@ -3,18 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { MessageCircle, FileText } from "lucide-react"
+import { fromRate, inr, stayQuote } from "@/lib/pricing"
 
 /**
  * Per-property booking facts.
  *
  * Keyed by the property title exactly as it appears in the CMS / mock data.
  *
- * priceFrom — lowest nightly rate for the WHOLE property, in INR, before taxes.
- * Leave undefined to hide the price block entirely; the panel then
- * behaves exactly as it did before.
+ * Prices live in src/lib/pricing.ts (RATES), not here.
  */
 type PropertyConfig = {
-  priceFrom?: number;
   guests?: number;
   /** Kankas House has an in-house chef and no separate breakfast charge. */
   breakfastIncluded?: boolean;
@@ -22,16 +20,11 @@ type PropertyConfig = {
 
 const PROPERTY_CONFIG: Record<string, PropertyConfig> = {
   "Kankas House": {
-    priceFrom: 25000,
     guests: 12,
     breakfastIncluded: false,
   },
-  "Choti Haveli": {
-    priceFrom: 8000,
-  },
+  "Choti Haveli": {},
 };
-
-const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 function todayISO(offsetDays = 0) {
   const d = new Date();
@@ -50,6 +43,7 @@ export function FloatingCTA({ propertyName, brochureUrl }: { propertyName: strin
   const phoneNumber = "917340031394";
 
   const cfg = PROPERTY_CONFIG[propertyName] || {};
+  const priceFrom = fromRate(propertyName);
 
   const [checkIn, setCheckIn] = useState(todayISO(1));
   const [checkOut, setCheckOut] = useState(todayISO(2));
@@ -107,6 +101,7 @@ export function FloatingCTA({ propertyName, brochureUrl }: { propertyName: strin
     };
   }, []);
 
+  const quote = stayQuote(propertyName, checkIn, checkOut);
   const nights = useMemo(() => {
     if (!checkIn || !checkOut) return 0;
     const a = new Date(checkIn + "T00:00:00").getTime();
@@ -131,11 +126,11 @@ export function FloatingCTA({ propertyName, brochureUrl }: { propertyName: strin
       <div className="bg-white rounded-lg shadow-lg border border-stayra-gold/10 sticky top-36 overflow-hidden">
         {/* Price / heading */}
         <div className="px-6 pt-6 pb-4 border-b border-gray-100">
-          {cfg.priceFrom ? (
+          {priceFrom ? (
             <>
               <div className="flex items-baseline gap-2">
                 <span className="text-xs uppercase tracking-widest text-gray-400 font-bold">From</span>
-                <span className="font-serif text-3xl text-stayra-charcoal font-bold">{inr(cfg.priceFrom)}</span>
+                <span className="font-serif text-3xl text-stayra-charcoal font-bold">{inr(priceFrom)}</span>
               </div>
               <p className="text-xs text-gray-500 mt-1">
                 per night, entire property
@@ -196,10 +191,12 @@ export function FloatingCTA({ propertyName, brochureUrl }: { propertyName: strin
             </select>
           </label>
 
-          {cfg.priceFrom && nights > 0 && (
+          {priceFrom && quote.nights > 0 && (
             <div className="flex items-center justify-between text-sm mb-4 pb-4 border-b border-gray-100">
-              <span className="text-gray-500">{inr(cfg.priceFrom)} × {nights} {nights === 1 ? "night" : "nights"}</span>
-              <span className="font-bold text-stayra-charcoal">from {inr(cfg.priceFrom * nights)}</span>
+              <span className="text-gray-500">
+                {quote.flat ? `${inr(quote.rates[0])} × ` : ""}{quote.nights} {quote.nights === 1 ? "night" : "nights"}
+              </span>
+              <span className="font-bold text-stayra-charcoal">{inr(quote.total)}</span>
             </div>
           )}
 

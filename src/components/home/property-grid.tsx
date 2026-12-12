@@ -5,6 +5,12 @@ import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { PropertyCard } from "@/components/home/property-card";
 import { MOCK_PROPERTIES } from "@/data/mock-properties";
+import { fromRate, inr } from "@/lib/pricing";
+
+const livePrice = (title: string, fallback?: string) => {
+  const r = fromRate(title);
+  return r ? `From ${inr(r)}/night` : fallback;
+};
 
 const PROPERTIES = Object.entries(MOCK_PROPERTIES).map(([slug, value], index) => ({
   id: String(index + 1),
@@ -15,7 +21,7 @@ const PROPERTIES = Object.entries(MOCK_PROPERTIES).map(([slug, value], index) =>
   specs: value.specs,
   tagline: value.tagline,
   badge: value.badge,
-  price: value.price
+  price: livePrice(value.title, value.price)
 }));
 
 interface PropertyGridProps {
@@ -39,7 +45,7 @@ export function PropertyGrid({ properties: fetchedProperties }: PropertyGridProp
       let tagline = (mock && mock.tagline) ? mock.tagline : "LUXURY STAY";
       let specs = p.specs || (mock ? mock.specs : "Luxury Villa");
       let badge = mock?.badge || p.badge || undefined;
-      let price = (mock && mock.price) || p.price || undefined;
+      let price = livePrice(p.title, (mock && mock.price) || p.price || undefined);
 
       return {
         id: p._id,
