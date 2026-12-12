@@ -3,24 +3,13 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { X } from "lucide-react"
+import { fromRate, inr, stayQuote } from "@/lib/pricing"
 
 interface MobilePropertyCTAProps {
   propertyName: string;
   whatsapp: string;
   brochureUrl?: string;
 }
-
-/**
- * Per-property nightly "from" rate for the WHOLE property, in INR, before taxes.
- * Keep in step with PROPERTY_CONFIG in floating-cta.tsx.
- * Leave a property out to hide the price on mobile.
- */
-const PRICE_FROM: Record<string, number> = {
-  "Kankas House": 25000,
-  "Choti Haveli": 8000,
-};
-
-const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 function todayISO(offsetDays = 0) {
   const d = new Date();
@@ -40,7 +29,8 @@ export function MobilePropertyCTA({ propertyName, whatsapp, brochureUrl }: Mobil
   const [checkOut, setCheckOut] = useState(todayISO(2));
   const [guests, setGuests] = useState(2);
 
-  const priceFrom = PRICE_FROM[propertyName];
+  const priceFrom = fromRate(propertyName);
+  const quote = stayQuote(propertyName, checkIn, checkOut);
 
   const nights = (() => {
     const a = new Date(checkIn + "T00:00:00").getTime();
@@ -113,10 +103,12 @@ export function MobilePropertyCTA({ propertyName, whatsapp, brochureUrl }: Mobil
               </select>
             </label>
 
-            {priceFrom && nights > 0 && (
+            {priceFrom && quote.nights > 0 && (
               <div className="flex items-center justify-between text-sm mb-4">
-                <span className="text-gray-500">{inr(priceFrom)} × {nights} {nights === 1 ? "night" : "nights"}</span>
-                <span className="font-bold text-stayra-charcoal">from {inr(priceFrom * nights)}</span>
+                <span className="text-gray-500">
+                  {quote.flat ? `${inr(quote.rates[0])} × ` : ""}{quote.nights} {quote.nights === 1 ? "night" : "nights"}
+                </span>
+                <span className="font-bold text-stayra-charcoal">{inr(quote.total)}</span>
               </div>
             )}
 
